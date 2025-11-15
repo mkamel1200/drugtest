@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kinase Inhibitor Matching Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #e0f7ff 0, #f5f7fb 60%, #e7ecff 100%);
+      color: #1f2933;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 1100px;
+      background: white;
+      border-radius: 24px;
+      padding: 24px 28px 28px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .stats {
+      display: flex;
+      gap: 14px;
+      font-size: 0.9rem;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-weight: 600;
+    }
+
+    .drug-card {
+      margin: 12px 0 18px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+      border: 1px solid #bfdbfe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .drug-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .drug-name {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .round-indicator {
+      font-size: 0.9rem;
+      color: #4b5563;
+    }
+
+    .buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .class-btn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .class-btn span.tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b7280;
+    }
+
+    .class-btn:hover:not(.disabled) {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(148, 163, 184, 0.35);
+    }
+
+    .class-btn.disabled {
+      cursor: default;
+      opacity: 0.75;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .class-btn.correct {
+      background: #ecfdf5;
+      border-color: #22c55e;
+      color: #166534;
+    }
+
+    .class-btn.wrong {
+      background: #fef2f2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    .feedback-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .feedback {
+      min-height: 1.2em;
+    }
+
+    .feedback.good {
+      color: #15803d;
+    }
+
+    .feedback.bad {
+      color: #b91c1c;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn,
+    .secondary-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .primary-btn {
+      background: #4f46e5;
+      color: white;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.45);
+    }
+
+    .primary-btn:hover {
+      background: #4338ca;
+    }
+
+    .secondary-btn {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .secondary-btn:hover {
+      background: #e5e7eb;
+    }
+
+    @media (max-width: 640px) {
+      .drug-name {
+        font-size: 1.4rem;
+      }
+      .game-container {
+        border-radius: 0;
+        box-shadow: none;
+        height: 100vh;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="header">
+      <div class="title">Kinase / Targeted Therapy Matching Game</div>
+      <div class="stats">
+        <div class="pill" id="score-pill">Score: 0</div>
+        <div class="pill" id="streak-pill">Streak: 0</div>
+      </div>
+    </div>
+
+    <div class="drug-card">
+      <div>
+        <div class="drug-label">Drug</div>
+        <div class="drug-name" id="drug-name">Loading…</div>
+      </div>
+      <div class="round-indicator" id="round-indicator"></div>
+    </div>
+
+    <p style="font-size:0.9rem; color:#4b5563; margin-top:0; margin-bottom:10px;">
+      Pick the <strong>correct class of inhibitor</strong> for the drug above.
+    </p>
+
+    <div class="buttons-grid" id="buttons-grid"></div>
+
+    <div class="feedback-row">
+      <div id="feedback" class="feedback"></div>
+      <div class="controls">
+        <button class="secondary-btn" id="show-answer-btn" type="button">Show answer</button>
+        <button class="primary-btn" id="next-btn" type="button">Next drug →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Data --------------------------------------------------------------
+    const drugs = [
+      { name: "Imatinib", class: "BCR-ABL tyrosine kinase inhibitor" },
+      { name: "Dasatinib", class: "BCR-ABL tyrosine kinase inhibitor" },
+      { name: "Nilotinib", class: "BCR-ABL tyrosine kinase inhibitor" },
+      { name: "Bosutinib", class: "BCR-ABL tyrosine kinase inhibitor" },
+
+      { name: "Gefitinib", class: "EGFR / HER family TKI" },
+      { name: "Erlotinib", class: "EGFR / HER family TKI" },
+      { name: "Afatinib", class: "EGFR / HER family TKI" },
+      { name: "Osimertinib", class: "EGFR / HER family TKI" },
+      { name: "Neratinib", class: "EGFR / HER family TKI" },
+      { name: "Lapatinib", class: "EGFR / HER family TKI" },
+
+      { name: "Sunitinib", class: "Multi-kinase TKI (VEGFR/PDGFR/KIT)" },
+      { name: "Sorafenib", class: "Multi-kinase TKI (VEGFR/PDGFR/KIT)" },
+      { name: "Pazopanib", class: "Multi-kinase TKI (VEGFR/PDGFR/KIT)" },
+      { name: "Regorafenib", class: "Multi-kinase TKI (VEGFR/PDGFR/KIT)" },
+      { name: "Axitinib", class: "Multi-kinase TKI (VEGFR/PDGFR/KIT)" },
+
+      { name: "Everolimus", class: "mTOR inhibitor" },
+      { name: "Temsirolimus", class: "mTOR inhibitor" },
+
+      { name: "Ruxolitinib", class: "JAK inhibitor" },
+
+      { name: "Crizotinib", class: "ALK / ROS1 / TRK inhibitor" },
+      { name: "Ceritinib", class: "ALK / ROS1 / TRK inhibitor" },
+      { name: "Ensartinib", class: "ALK / ROS1 / TRK inhibitor" },
+      { name: "Entrectinib", class: "ALK / ROS1 / TRK inhibitor" },
+      { name: "Repotrectinib", class: "ALK / ROS1 / TRK inhibitor" },
+      { name: "Taletrextinib", class: "ALK / ROS1 / TRK inhibitor" },
+
+      { name: "Ibrutinib", class: "BTK (Bruton tyrosine kinase) inhibitor" },
+      { name: "Toceranib", class: "KIT inhibitor (canine, also VEGFR/PDGFR)" },
+
+      { name: "Idelalisib", class: "PI3K inhibitor" },
+
+      { name: "Vorinostat", class: "HDAC inhibitor" },
+      { name: "Belinostat", class: "HDAC inhibitor" },
+
+      { name: "Palbociclib", class: "CDK4/6 inhibitor" },
+      { name: "Ribociclib", class: "CDK4/6 inhibitor" },
+      { name: "Abemaciclib", class: "CDK4/6 inhibitor" },
+
+      { name: "Enasidenib", class: "IDH2 inhibitor" }
+    ];
+
+    const classOrder = [
+      "BCR-ABL tyrosine kinase inhibitor",
+      "EGFR / HER family TKI",
+      "Multi-kinase TKI (VEGFR/PDGFR/KIT)",
+      "mTOR inhibitor",
+      "JAK inhibitor",
+      "ALK / ROS1 / TRK inhibitor",
+      "BTK (Bruton tyrosine kinase) inhibitor",
+      "KIT inhibitor (canine, also VEGFR/PDGFR)",
+      "PI3K inhibitor",
+      "HDAC inhibitor",
+      "CDK4/6 inhibitor",
+      "IDH2 inhibitor"
+    ];
+
+    // --- State -------------------------------------------------------------
+    let shuffledDrugs = [];
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let hasAnswered = false;
+
+    // --- Helpers -----------------------------------------------------------
+    function shuffle(array) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // --- UI Setup ----------------------------------------------------------
+    const drugNameEl = document.getElementById("drug-name");
+    const roundIndicatorEl = document.getElementById("round-indicator");
+    const buttonsGridEl = document.getElementById("buttons-grid");
+    const feedbackEl = document.getElementById("feedback");
+    const scorePillEl = document.getElementById("score-pill");
+    const streakPillEl = document.getElementById("streak-pill");
+    const nextBtn = document.getElementById("next-btn");
+    const showAnswerBtn = document.getElementById("show-answer-btn");
+
+    function createClassButtons() {
+      buttonsGridEl.innerHTML = "";
+      classOrder.forEach(className => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "class-btn";
+        btn.dataset.class = className;
+
+        const main = document.createElement("div");
+        main.textContent = className;
+
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        // Small hint label by pathway
+        if (className.includes("BCR-ABL")) tag.textContent = "CML / GIST";
+        else if (className.includes("EGFR")) tag.textContent = "EGFR / HER2";
+        else if (className.includes("Multi-kinase")) tag.textContent = "VEGFR / PDGFR / KIT";
+        else if (className.includes("mTOR")) tag.textContent = "PI3K–AKT–mTOR";
+        else if (className.includes("JAK")) tag.textContent = "JAK–STAT";
+        else if (className.includes("ALK / ROS1 / TRK")) tag.textContent = "ALK / ROS1 / NTRK";
+        else if (className.includes("BTK")) tag.textContent = "B-cell receptor";
+        else if (className.includes("KIT inhibitor")) tag.textContent = "Canine KIT";
+        else if (className.includes("PI3K")) tag.textContent = "B cell PI3Kδ";
+        else if (className.includes("HDAC")) tag.textContent = "Epigenetic";
+        else if (className.includes("CDK4/6")) tag.textContent = "Cell cycle G1→S";
+        else if (className.includes("IDH2")) tag.textContent = "Metabolic enzyme";
+
+        btn.appendChild(main);
+        btn.appendChild(tag);
+
+        btn.addEventListener("click", () => handleClassClick(className, btn));
+        buttonsGridEl.appendChild(btn);
+      });
+    }
+
+    function loadDrug() {
+      if (currentIndex >= shuffledDrugs.length) {
+        shuffledDrugs = shuffle(drugs);
+        currentIndex = 0;
+      }
+      hasAnswered = false;
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+
+      const current = shuffledDrugs[currentIndex];
+      drugNameEl.textContent = current.name;
+      roundIndicatorEl.textContent = `Drug ${currentIndex + 1} of ${shuffledDrugs.length}`;
+
+      Array.from(buttonsGridEl.querySelectorAll(".class-btn")).forEach(btn => {
+        btn.classList.remove("disabled", "correct", "wrong");
+        btn.disabled = false;
+      });
+    }
+
+    function updateScoreUI() {
+      scorePillEl.textContent = `Score: ${score}`;
+      streakPillEl.textContent = `Streak: ${streak}`;
+    }
+
+    function handleClassClick(selectedClass, btn) {
+      if (hasAnswered) return;
+      hasAnswered = true;
+
+      const current = shuffledDrugs[currentIndex];
+      const isCorrect = selectedClass === current.class;
+
+      Array.from(buttonsGridEl.querySelectorAll(".class-btn")).forEach(b => {
+        b.classList.add("disabled");
+        b.disabled = true;
+        if (b.dataset.class === current.class) {
+          b.classList.add("correct");
+        }
+      });
+
+      if (isCorrect) {
+        score++;
+        streak++;
+        feedbackEl.textContent = `✅ Correct! ${current.name} is a ${current.class}.`;
+        feedbackEl.className = "feedback good";
+      } else {
+        streak = 0;
+        btn.classList.add("wrong");
+        feedbackEl.textContent = `❌ Not quite. ${current.name} is a ${current.class}.`;
+        feedbackEl.className = "feedback bad";
+      }
+      updateScoreUI();
+    }
+
+    nextBtn.addEventListener("click", () => {
+      currentIndex++;
+      loadDrug();
+    });
+
+    showAnswerBtn.addEventListener("click", () => {
+      if (hasAnswered) return;
+      const current = shuffledDrugs[currentIndex];
+      Array.from(buttonsGridEl.querySelectorAll(".class-btn")).forEach(b => {
+        if (b.dataset.class === current.class) {
+          b.classList.add("correct");
+        }
+        b.classList.add("disabled");
+        b.disabled = true;
+      });
+      feedbackEl.textContent = `ℹ️ ${current.name} belongs to: ${current.class}.`;
+      feedbackEl.className = "feedback";
+      hasAnswered = true;
+      streak = 0;
+      updateScoreUI();
+    });
+
+    // --- Initialize --------------------------------------------------------
+    shuffledDrugs = shuffle(drugs);
+    createClassButtons();
+    loadDrug();
+    updateScoreUI();
+  </script>
+</body>
+</html>
